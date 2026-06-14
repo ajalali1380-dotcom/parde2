@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>مهرآیین — پرده‌ی اول</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05070b; --ink:#cdd4df; --dim:#5a6478; --blood:#7a1420; --glow:#9fb4d4;
+  --panel:rgba(12,16,24,.92);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:'Vazirmatn',sans-serif;background:var(--bg);color:var(--ink);
+  user-select:none;position:fixed;inset:0;
+}
+.fill{position:absolute;inset:0}
+
+/* ===== صحنه ===== */
+#scene{position:absolute;inset:0;overflow:hidden;transition:opacity .9s;background:#0a0c12}
+#scene.fading{opacity:0}
+#art{position:absolute;inset:0;transition:background 1.2s}
+#svghost{position:absolute;inset:0}
+#svghost svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* مه دولایه‌ی متحرک */
+#fog{position:absolute;inset:-12%;opacity:.4;mix-blend-mode:screen;pointer-events:none;
+  background:radial-gradient(ellipse 50% 40% at 40% 55%,rgba(90,110,140,.16),transparent 60%),
+             radial-gradient(ellipse 40% 30% at 70% 45%,rgba(70,90,120,.12),transparent 55%);
+  animation:fogA 24s ease-in-out infinite alternate}
+#fog2{position:absolute;inset:-12%;opacity:.28;mix-blend-mode:screen;pointer-events:none;
+  background:radial-gradient(ellipse 60% 50% at 60% 60%,rgba(120,130,150,.1),transparent 55%);
+  animation:fogA 32s ease-in-out infinite alternate-reverse}
+@keyframes fogA{from{transform:translate(0,0) scale(1)}to{transform:translate(-5%,3%) scale(1.08)}}
+/* هاله‌ی گرم چراغ‌قوه */
+#beam{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;
+  background:radial-gradient(circle 220px at var(--lx,50%) var(--ly,46%),rgba(255,228,175,.4),transparent 65%);
+  transition:background .1s linear}
+/* ماسک تاریکی چراغ‌قوه */
+#dark{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle var(--r,230px) at var(--lx,50%) var(--ly,46%),
+    transparent 0%,transparent 34%,rgba(3,4,8,.62) 58%,rgba(1,2,4,.94) 100%);
+  transition:background .12s linear}
+body.tense #dark{--r:185px}
+body.panic #dark{--r:140px;animation:flick 3.4s infinite}
+@keyframes flick{0%,97%,100%{opacity:1}98%{opacity:.6}99%{opacity:.85}}
+/* گرین فیلم */
+#grain{position:absolute;inset:0;pointer-events:none;opacity:.05;z-index:7;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='80' height='80' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grainA .4s steps(2) infinite}
+@keyframes grainA{0%{transform:translate(0,0)}50%{transform:translate(-2%,1%)}100%{transform:translate(1%,-1%)}}
+
+/* نقاط تعامل: حلقه‌ی نورانی روی خودِ صحنه */
+.hot{position:absolute;width:46px;height:46px;margin:-23px;cursor:pointer;z-index:6;opacity:0;transition:opacity .4s,transform .2s;background:transparent;border:none;padding:0}
+.hot.seen{opacity:1}
+.hot::after{content:'';position:absolute;inset:0;border-radius:50%;
+  border:1.5px solid rgba(255,225,170,.55);
+  box-shadow:0 0 18px rgba(255,210,140,.4),inset 0 0 10px rgba(255,210,140,.22);
+  animation:breathe 2.4s ease-in-out infinite}
+.hot:active{transform:scale(.9)}
+@keyframes breathe{0%,100%{transform:scale(.82);opacity:.5}50%{transform:scale(1.06);opacity:1}}
+.hot.done{opacity:.25}
+.hot.done::after{border-color:rgba(90,180,140,.5);box-shadow:0 0 12px rgba(90,180,140,.3);animation:none}
+
+/* راهنمای پایین صحنه */
+#hint{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 78px);left:0;right:0;
+  text-align:center;font-size:.82rem;color:var(--dim);padding:0 24px;
+  text-shadow:0 1px 6px #000;z-index:6;pointer-events:none;line-height:1.7}
+
+/* ===== HUD ===== */
+#hud{position:absolute;top:env(safe-area-inset-top);left:0;right:0;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:12px 16px;z-index:8;pointer-events:none}
+#who{font-size:.78rem;color:var(--dim);letter-spacing:.5px}
+#fear{display:flex;gap:3px}
+#fear i{width:7px;height:7px;border-radius:50%;background:#1a2230;transition:.4s}
+#fear i.on{background:var(--blood);box-shadow:0 0 6px var(--blood)}
+
+/* دکمه‌های گوشه */
+.corner{position:absolute;z-index:9;pointer-events:auto;background:rgba(10,14,20,.6);
+  border:1px solid #1a2230;color:var(--dim);width:38px;height:38px;border-radius:10px;
+  font-size:1rem;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(4px)}
+#btn-music{top:calc(env(safe-area-inset-top) + 50px);left:14px}
+#btn-sfx{top:calc(env(safe-area-inset-top) + 96px);left:14px}
+
+/* ===== بنرِ نقشِ پایین ===== */
+#actionbar{position:absolute;bottom:0;left:0;right:0;z-index:8;
+  padding:14px 16px calc(env(safe-area-inset-bottom) + 14px);
+  display:flex;gap:10px;justify-content:center;
+  background:linear-gradient(0deg,rgba(5,7,11,.9),transparent)}
+
+/* ===== دکمه‌ها ===== */
+.btn{font-family:inherit;font-size:.95rem;font-weight:700;padding:13px 22px;border-radius:12px;
+  border:1px solid #243044;background:#121826;color:var(--ink);cursor:pointer;transition:.15s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(180deg,#1c2740,#141d30);border-color:#2f3f5c}
+.btn-ghost{background:transparent;border-color:#222c3c;color:var(--dim)}
+.btn-blood{background:linear-gradient(180deg,#3a0d14,#260a0e);border-color:#5a1622;color:#e8b8be}
+
+/* ===== مودال/پنل بازرسی ===== */
+.layer{position:absolute;inset:0;z-index:20;background:rgba(2,3,6,.78);
+  display:none;align-items:center;justify-content:center;padding:22px;backdrop-filter:blur(3px)}
+.layer.show{display:flex;animation:fade .3s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.card{background:var(--panel);border:1px solid #1c2636;border-radius:18px;
+  max-width:440px;width:100%;padding:24px;position:relative;max-height:86vh;overflow:auto}
+.card h3{font-size:1.15rem;color:var(--glow);margin-bottom:12px;font-weight:900}
+.card p{font-size:.95rem;line-height:1.9;color:#b4bdcb;margin-bottom:10px}
+.x{position:absolute;top:14px;left:14px;background:none;border:none;color:var(--dim);font-size:1.3rem;cursor:pointer}
+.zoom{font-size:3.2rem;text-align:center;margin:14px 0;filter:drop-shadow(0 0 12px rgba(159,180,212,.2))}
+.big{font-size:1.4rem;font-weight:900;letter-spacing:3px;color:#fff;text-align:center;
+  direction:ltr;margin:12px 0;text-shadow:0 0 14px rgba(159,180,212,.3)}
+.note{font-size:.8rem;color:var(--dim);text-align:center;line-height:1.8}
+.coop{border:1px dashed #2f3f5c;border-radius:12px;padding:12px;margin:12px 0;
+  background:rgba(28,39,64,.2);font-size:.86rem;color:#9fb0c8;text-align:center;line-height:1.8}
+.coop b{color:#cdd9ec}
+
+/* ورودی رمز */
+.code-in{display:flex;gap:8px;justify-content:center;margin:14px 0}
+.code-in input{width:54px;height:60px;text-align:center;font-size:1.6rem;font-weight:900;
+  background:#080b11;border:1.5px solid #243044;border-radius:10px;color:#fff;
+  font-family:inherit;direction:ltr}
+.code-in input:focus{outline:none;border-color:#3f5680;box-shadow:0 0 12px rgba(63,86,128,.4)}
+.fb{text-align:center;font-size:.86rem;min-height:22px;margin-top:6px;color:var(--dim)}
+.fb.bad{color:#d98b94}.fb.good{color:#7fcaa0}
+
+/* ===== لحظه‌ی سینمایی ===== */
+#cine{position:absolute;inset:0;z-index:40;background:#020305;
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:34px}
+#cine.show{display:flex;animation:cineIn 1.4s}
+@keyframes cineIn{from{opacity:0}to{opacity:1}}
+#cine-big{font-size:1.7rem;font-weight:900;color:#e6ecf5;line-height:2;max-width:520px;
+  text-shadow:0 0 20px rgba(0,0,0,.8)}
+#cine-sub{font-size:1rem;color:var(--dim);margin-top:18px;line-height:2;max-width:480px}
+#cine-go{margin-top:30px}
+
+/* ===== فلش و زمزمه ===== */
+#flash{position:absolute;inset:0;z-index:50;pointer-events:none;background:#000;opacity:0}
+#flash.hit{animation:hit .5s}
+@keyframes hit{0%{opacity:0}8%{opacity:.92;background:#000}9%{background:#1a0508}50%{opacity:.4}100%{opacity:0}}
+#whisper{position:absolute;inset:0;z-index:45;display:none;align-items:center;justify-content:center;
+  pointer-events:none;background:rgba(2,2,4,.5)}
+#whisper.show{display:flex;animation:wIn .3s}
+@keyframes wIn{from{opacity:0}to{opacity:1}}
+#whisper span{font-size:2rem;font-weight:900;color:#6b7686;letter-spacing:6px;
+  text-shadow:0 0 24px #000;animation:wShake .2s infinite}
+@keyframes wShake{0%,100%{transform:translate(0,0)}25%{transform:translate(-1px,1px)}75%{transform:translate(1px,-1px)}}
+
+/* شبحِ بصری: چیزی که در تاریکی ظاهر می‌شود و محو می‌گردد */
+#ghost{position:absolute;inset:0;z-index:44;pointer-events:none;display:none;
+  align-items:center;justify-content:center}
+#ghost.show{display:flex}
+#ghost .fig{font-size:0;line-height:0;opacity:0}
+#ghost.show .fig{animation:apparition var(--gdur,2.4s) ease-in-out forwards}
+@keyframes apparition{
+  0%{opacity:0;transform:scale(1.08) translateY(8px);filter:blur(8px)}
+  30%{opacity:.0}
+  55%{opacity:.7;filter:blur(2px)}
+  70%{opacity:.55}
+  100%{opacity:0;transform:scale(1.02) translateY(-4px);filter:blur(10px)}}
+#ghost svg{width:min(46vw,260px);height:auto;filter:drop-shadow(0 0 30px rgba(0,0,0,.9))}
+/* جامپ‌اسکر: چهره تمام‌صفحه، هجوم به جلو */
+#ghost.jump{display:flex;z-index:60}
+#ghost.jump .fig{opacity:1;animation:none;width:100%;height:100%;position:absolute;inset:0}
+#ghost.jump svg{width:140%;height:140%;position:absolute;top:-20%;left:-20%;
+  filter:drop-shadow(0 0 60px #000) contrast(1.2);animation:lunge .62s ease-out forwards}
+@keyframes lunge{0%{transform:scale(.4);opacity:0}12%{opacity:1}30%{transform:scale(1.08)}
+  45%{transform:scale(.98)}70%{transform:scale(1.04) translate(4px,-3px)}100%{transform:scale(1);opacity:0}}
+/* تکانِ کوتاهِ تصویرِ کل صحنه */
+#scene.jolt{animation:jolt .4s}
+@keyframes jolt{0%,100%{transform:translate(0,0)}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-2px)}}
+
+/* ===== پیام «سیگنال» (پارانویا) ===== */
+#signal{position:absolute;top:calc(env(safe-area-inset-top) + 56px);left:14px;right:14px;z-index:18;
+  background:rgba(8,10,16,.95);border:1px solid #2a3445;border-radius:12px;padding:12px 14px;
+  display:none;animation:sigIn .4s}
+#signal.show{display:block}
+#signal.ghost{border-color:#5a1622;background:rgba(20,6,9,.95)}
+@keyframes sigIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+#sig-from{font-size:.72rem;color:var(--dim);margin-bottom:4px}
+#signal.ghost #sig-from{color:#b9636c}
+#sig-body{font-size:.92rem;color:#c6cfdd;line-height:1.7}
+
+/* ===== صفحات شروع ===== */
+.screen{position:absolute;inset:0;z-index:30;background:var(--bg);
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:30px;text-align:center;overflow:auto}
+.screen.show{display:flex}
+.screen h1{font-size:2rem;font-weight:900;color:#e6ecf5;margin-bottom:8px;letter-spacing:1px}
+.screen .tag{color:var(--dim);font-size:.92rem;margin-bottom:26px;line-height:1.8;max-width:380px}
+.role-row{display:flex;gap:14px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+.role{background:#0e131e;border:1px solid #1e2838;border-radius:16px;padding:22px 26px;
+  cursor:pointer;transition:.15s;min-width:130px}
+.role:active{transform:scale(.97)}
+.role .ic{font-size:2.2rem}
+.role .nm{font-weight:900;font-size:1.15rem;color:var(--glow);margin-top:8px}
+.role .ds{font-size:.74rem;color:var(--dim);margin-top:4px}
+.seed-in{display:flex;gap:8px;margin-top:18px;width:100%;max-width:320px}
+.seed-in input{flex:1;padding:13px;border-radius:11px;background:#080b11;border:1.5px solid #243044;
+  color:#fff;font-family:inherit;font-size:1rem;text-align:center;letter-spacing:2px}
+.seed-pill{display:inline-block;background:#080b11;border:1px solid #3f5680;border-radius:10px;
+  color:#aec0dc;font-weight:900;font-size:1.3rem;letter-spacing:4px;padding:8px 20px;margin:10px 0}
+</style>
+</head>
+<body>
+
+<!-- صحنه -->
+<div id="scene">
+  <div id="art" class="fill"></div>
+  <div id="svghost" class="fill"></div>
+  <div id="fog" class="fill"></div>
+  <div id="fog2" class="fill"></div>
+  <div id="hotspots" class="fill"></div>
+  <div id="beam" class="fill"></div>
+  <div id="dark" class="fill"></div>
+  <div id="grain" class="fill"></div>
+  <div id="hint"></div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <span id="who"></span>
+  <div id="fear" title="تنش"></div>
+</div>
+<button class="corner" id="btn-music" title="آهنگ پس‌زمینه">♪</button>
+<button class="corner" id="btn-sfx" title="افکت صدا">🔊</button>
+
+<!-- سیگنال پارانویا -->
+<div id="signal"><div id="sig-from"></div><div id="sig-body"></div></div>
+
+<!-- نوار اکشن -->
+<div id="actionbar"></div>
+
+<!-- پنل بازرسی -->
+<div class="layer" id="panel"><div class="card">
+  <button class="x" id="panel-x">✕</button>
+  <h3 id="panel-title"></h3>
+  <div id="panel-body"></div>
+</div></div>
+
+<!-- سینمایی -->
+<div id="cine">
+  <div id="cine-big"></div>
+  <div id="cine-sub"></div>
+  <div id="cine-go"></div>
+</div>
+
+<!-- فلش/زمزمه -->
+<div id="flash"></div>
+<div id="whisper"><span></span></div>
+<div id="ghost"><div class="fig" id="ghost-fig"></div></div>
+
+<!-- صفحه‌ی شروع -->
+<div class="screen show" id="s-intro">
+  <h1>خوابگاهِ مهرآیین</h1>
+  <p class="tag">بیست‌ودو سال پیش، یک دختر از این خوابگاه گم شد. مدرسه را بستند.<br>امشب، برای شوخی، تو و او رفتید داخل.<br><br>درِ پشت سرتان قفل شد.</p>
+  <button class="btn btn-primary" id="go-seed">شروع</button>
+</div>
+
+<!-- کد شب -->
+<div class="screen" id="s-seed">
+  <h1>کدِ شب</h1>
+  <p class="tag">هر دو نفر باید یک کد یکسان وارد کنید تا داخلِ یک خوابگاه باشید.<br>یک نفر بسازد، با تماس صوتی به دیگری بگوید.</p>
+  <button class="btn btn-ghost" id="gen">🎲 ساختِ کد</button>
+  <div class="seed-pill" id="seed-show" style="display:none"></div>
+  <div class="seed-in"><input id="seed-input" maxlength="10" placeholder="کد"><button class="btn btn-primary" id="seed-go">ورود</button></div>
+  <div class="fb" id="seed-fb"></div>
+</div>
+
+<!-- انتخاب نقش -->
+<div class="screen" id="s-role">
+  <h1>تو کدامی؟</h1>
+  <p class="tag" id="role-note"></p>
+  <div class="role-row">
+    <div class="role" id="role-amir"><div class="ic">🔦</div><div class="nm">امیر</div><div class="ds">چراغ‌قوه دستِ اوست</div></div>
+    <div class="role" id="role-helia"><div class="ic">📓</div><div class="nm">هلیا</div><div class="ds">دفترچه‌ها دستِ اوست</div></div>
+  </div>
+  <p class="tag" style="margin-top:24px;font-size:.78rem">هر دو همان اتاق‌ها را می‌بینید. نقش‌ها فقط تعیین می‌کنند هرکدام چه چیزی را راحت‌تر می‌خوانید — برای حل معماها باید حرف بزنید.</p>
+</div>
+
+<script type="module">
+/* ======================= موتورهای پایه ======================= */
+const FA='۰۱۲۳۴۵۶۷۸۹';
+const toFa=n=>String(n).replace(/\d/g,d=>FA[d]);
+const norm=s=>String(s||'').trim().replace(/[۰-۹]/g,d=>FA.indexOf(d)).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c-]/g,'');
+const $=id=>document.getElementById(id);
+
+/* RNG قطعی از کد */
+function hashSeed(str){let h=2166136261>>>0;const s=String(str).trim().toLowerCase();for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function mulberry(a){return function(){a|=0;a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
+function makeR(rnd){return{int:(a,b)=>a+Math.floor(rnd()*(b-a+1)),pick:a=>a[Math.floor(rnd()*a.length)],bool:()=>rnd()<.5,
+  shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;},
+  sample(a,n){return this.shuffle(a).slice(0,n);}};}
+
+/* ---------- صدا: سه لایه ---------- */
+let actx=null;const AC=()=>actx||(actx=new(window.AudioContext||window.webkitAudioContext)());
+let sfxOn=true,musicOn=true;
+function tone(f,d=.3,t='sine',v=.14,w=0){if(!sfxOn)return;try{const c=AC(),o=c.createOscillator(),g=c.createGain();o.type=t;o.frequency.value=f;const s=c.currentTime+w;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(c.destination);o.start(s);o.stop(s+d);}catch(e){}}
+function noise(d=.5,v=.08,f=900,t='lowpass'){if(!sfxOn)return;try{const c=AC(),n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=c.createBufferSource();s.buffer=b;const fl=c.createBiquadFilter();fl.type=t;fl.frequency.value=f;const g=c.createGain();g.gain.value=v;s.connect(fl);fl.connect(g);g.connect(c.destination);s.start();}catch(e){}}
+const sTap=()=>tone(540,.05,'square',.04), sFound=()=>{tone(740,.12,'triangle',.09);tone(988,.2,'triangle',.08,.1);},
+  sOk=()=>[523,659,784].forEach((f,i)=>tone(f,.4,'sine',.1,i*.1)), sErr=()=>{tone(150,.22,'sawtooth',.08);tone(110,.28,'sawtooth',.06,.07);},
+  sCreak=()=>{tone(140,.8,'sawtooth',.02);tone(132,.9,'sawtooth',.018,.2);}, sHeart=()=>{tone(52,.16,'sine',.2);tone(46,.2,'sine',.16,.22);},
+  sWhisper=()=>{noise(1.6,.035,420,'lowpass');tone(70,1.8,'sine',.025);}, sDoor=()=>{tone(90,.9,'sawtooth',.05);noise(.7,.05,200);},
+  sStatic=(d=.5)=>noise(d,.08,1800,'highpass');
+function stinger(){if(!sfxOn)return;try{const c=AC(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(140,c.currentTime);o.frequency.exponentialRampToValueAtTime(40,c.currentTime+1.1);g.gain.setValueAtTime(.12,c.currentTime);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+1.3);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+1.4);noise(.3,.05,300);}catch(e){}}
+function unease(){if(!sfxOn)return;try{const c=AC(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=70;o.frequency.linearRampToValueAtTime(57,c.currentTime+2.4);g.gain.setValueAtTime(.0001,c.currentTime);g.gain.linearRampToValueAtTime(.07,c.currentTime+.7);g.gain.linearRampToValueAtTime(.0001,c.currentTime+2.4);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+2.5);}catch(e){}}
+let music=null;
+function startMusic(){if(music||!musicOn)return;try{const c=AC();const m=c.createGain();m.gain.value=.5;m.connect(c.destination);
+  // لایه‌ی بمِ پایه (دو اسیلاتور با بیتِ آرام)
+  const g1=c.createGain();g1.gain.value=.06;const o1=c.createOscillator();o1.type='sine';o1.frequency.value=44;const o2=c.createOscillator();o2.type='sine';o2.frequency.value=44.3;o1.connect(g1);o2.connect(g1);g1.connect(m);
+  // لایه‌ی زیرین تیره (هارمونیک پنجم، با موج آهسته)
+  const g2=c.createGain();g2.gain.value=.028;const o3=c.createOscillator();o3.type='sine';o3.frequency.value=66;const lfo=c.createOscillator();lfo.type='sine';lfo.frequency.value=.05;const lg=c.createGain();lg.gain.value=.02;lfo.connect(lg);lg.connect(g2.gain);o3.connect(g2);g2.connect(m);
+  // ضربانِ قلبِ بسیار آرام و پیوسته در پس‌زمینه
+  const hb=c.createGain();hb.gain.value=0;hb.connect(m);
+  const ho=c.createOscillator();ho.type='sine';ho.frequency.value=50;ho.connect(hb);ho.start();
+  music={nodes:[o1,o2,o3,lfo,ho],master:m,hbGain:hb,hbTimer:null};
+  // ضربان: دو تپش، مکث، تکرار
+  const beat=()=>{if(!music)return;const t=c.currentTime;
+    hb.gain.setValueAtTime(.05,t);hb.gain.exponentialRampToValueAtTime(.001,t+.18);
+    hb.gain.setValueAtTime(.04,t+.34);hb.gain.exponentialRampToValueAtTime(.001,t+.5);};
+  music.hbTimer=setInterval(beat,2400);
+  [o1,o2,o3,lfo].forEach(o=>o.start());}catch(e){}}
+function stopMusic(){if(!music)return;try{if(music.hbTimer)clearInterval(music.hbTimer);music.master.gain.linearRampToValueAtTime(.0001,AC().currentTime+.8);const o=music;music=null;setTimeout(()=>o.nodes.forEach(n=>{try{n.stop();}catch(e){}}),900);}catch(e){}}
+function musicSwell(){if(!music)return;try{const t=AC().currentTime,g=music.master.gain;g.cancelScheduledValues(t);g.setValueAtTime(.5,t);g.linearRampToValueAtTime(1,t+.5);g.linearRampToValueAtTime(.5,t+3.5);}catch(e){}}
+let amb=null;
+function setAmbient(kind){stopAmbient();try{const c=AC();const m=c.createGain();m.gain.value=.4;m.connect(c.destination);const nodes=[];
+  if(kind==='wind'){const n=c.sampleRate*4,b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;s.loop=true;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=320;const g=c.createGain();g.gain.value=.035;s.connect(f);f.connect(g);g.connect(m);s.start();nodes.push(s);}
+  else if(kind==='hum'){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=60;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=180;const g=c.createGain();g.gain.value=.012;o.connect(f);f.connect(g);g.connect(m);o.start();nodes.push(o);}
+  amb={nodes,master:m};}catch(e){}}
+function stopAmbient(){if(!amb)return;try{amb.nodes.forEach(n=>{try{n.stop();}catch(e){}});}catch(e){}amb=null;}
+
+/* ======================= وضعیت ======================= */
+const S={seed:null,me:null,W:null,act:1,fear:0,solved:{},seen:{},slipShown:{}};
+
+function genWorld(seedStr){
+  const R=makeR(mulberry(hashSeed(seedStr)));const W={};
+  // فصل۱: تابلوی کلیدها → رمز کشو
+  W.hooks=[R.int(1,9),R.int(1,9),R.int(1,9),R.int(1,9)];
+  W.hookKey=R.shuffle([true,true,false,true]);
+  W.drawerCode=W.hooks.filter((_,i)=>W.hookKey[i]).join('');
+  // ساعت ایستاده
+  W.stopH=R.int(1,12);W.stopM=R.pick([0,15,30,45]);
+  // اتاق نگار
+  W.rooms=R.sample(['۱۰۱','۱۰۴','۱۰۹','۱۱۲','۲۰۳','۲۰۷'],4);
+  W.negarRoom=R.pick(W.rooms);
+  W.mirrorWord=R.pick(['پایین','برنگرد','تنها','کمکم','تشنه','سرد']);
+  W.ghost=R.pick(['صدامو داری؟ پشتِ سرت...','چرا رفتی اون‌طرف؟ من که گفتم نرو.','در رو باز کن، منم.']);
+  return W;
+}
+
+/* ======================= صحنه‌های SVG واقعی ======================= */
+const SVG_DEFS=`<defs>
+  <linearGradient id="wL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1a24"/><stop offset="1" stop-color="#0a0a11"/></linearGradient>
+  <linearGradient id="wR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16161f"/><stop offset="1" stop-color="#08080e"/></linearGradient>
+  <linearGradient id="flr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0d14"/><stop offset="1" stop-color="#15151d"/></linearGradient>
+  <linearGradient id="cl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070709"/><stop offset="1" stop-color="#101019"/></linearGradient>
+  <linearGradient id="dr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#241c16"/><stop offset="1" stop-color="#120d0a"/></linearGradient>
+  <radialGradient id="gl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#2a3346" stop-opacity=".5"/><stop offset="1" stop-color="#05060a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="moon" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#3a4a6a" stop-opacity=".4"/><stop offset="1" stop-color="#0e1626" stop-opacity="0"/></radialGradient>
+</defs>`;
+
+// راهروی عمیق با پرسپکتیو (ورودی/راهرو/طبقه‌بالا با تنوع رنگ)
+function svgCorridor(tint='#0c0e15',doorTone='#241c16'){
+  return `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">${SVG_DEFS}
+    <polygon points="0,0 1000,0 620,360 380,360" fill="url(#cl)"/>
+    <polygon points="0,1000 1000,1000 620,540 380,540" fill="url(#flr)"/>
+    <polygon points="0,0 380,360 380,540 0,1000" fill="url(#wL)"/>
+    <polygon points="1000,0 620,360 620,540 1000,1000" fill="url(#wR)"/>
+    <rect x="380" y="360" width="240" height="180" fill="${tint}"/>
+    <ellipse cx="500" cy="450" rx="160" ry="120" fill="url(#gl)"/>
+    <g stroke="#1c1c28" stroke-width="2" opacity=".5">
+      <line x1="380" y1="540" x2="0" y2="1000"/><line x1="620" y1="540" x2="1000" y2="1000"/>
+      <line x1="430" y1="620" x2="180" y2="1000"/><line x1="570" y1="620" x2="820" y2="1000"/>
+      <line x1="350" y1="760" x2="650" y2="760"/><line x1="300" y1="880" x2="700" y2="880"/></g>
+    <polygon points="700,400 760,410 760,580 700,600" fill="url(#dr)" stroke="#070506" stroke-width="2"/>
+    <rect x="704" y="470" width="6" height="14" fill="#3a2e22"/>
+    <polygon points="648,430 686,436 686,548 648,560" fill="url(#dr)" stroke="#070506" stroke-width="1.5"/>
+    <polygon points="300,400 240,410 240,580 300,600" fill="url(#dr)" stroke="#070506" stroke-width="2"/>
+    <rect x="290" y="470" width="6" height="14" fill="#3a2e22"/>
+    <polygon points="352,430 314,436 314,548 352,560" fill="#000" stroke="#070506" stroke-width="1.5"/>
+    <polygon points="352,430 344,432 344,556 352,560" fill="#1a2740" opacity=".7"/>
+    <rect x="455" y="385" width="90" height="70" fill="#0e1626"/>
+    <line x1="500" y1="385" x2="500" y2="455" stroke="#1c2a44" stroke-width="2"/>
+    <line x1="455" y1="420" x2="545" y2="420" stroke="#1c2a44" stroke-width="2"/>
+    <rect x="455" y="385" width="90" height="70" fill="#27406a" opacity=".22"/>
+    <g fill="#000" opacity=".25"><ellipse cx="150" cy="500" rx="60" ry="120"/><ellipse cx="880" cy="560" rx="50" ry="140"/><ellipse cx="500" cy="900" rx="200" ry="60"/></g>
+  </svg>`;
+}
+// ورودی: سالن با درِ بزرگِ فلزی و اتاقک نگهبانی
+function svgGate(){
+  return `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">${SVG_DEFS}
+    <rect x="0" y="0" width="1000" height="1000" fill="#0a0a12"/>
+    <polygon points="0,1000 1000,1000 760,620 240,620" fill="url(#flr)"/>
+    <polygon points="0,0 240,620 0,1000" fill="url(#wL)"/>
+    <polygon points="1000,0 760,620 1000,1000" fill="url(#wR)"/>
+    <polygon points="240,180 760,180 760,620 240,620" fill="#0c0c15"/>
+    <rect x="400" y="250" width="200" height="370" rx="6" fill="#181820" stroke="#070709" stroke-width="3"/>
+    <line x1="500" y1="250" x2="500" y2="620" stroke="#070709" stroke-width="3"/>
+    <circle cx="480" cy="440" r="7" fill="#2e2a22"/><circle cx="520" cy="440" r="7" fill="#2e2a22"/>
+    <rect x="430" y="205" width="140" height="34" rx="4" fill="#0e1420"/>
+    <text x="500" y="229" text-anchor="middle" fill="#27406a" font-size="22" font-family="sans-serif" opacity=".5">خروج</text>
+    <rect x="690" y="330" width="170" height="220" rx="4" fill="#0e0f17" stroke="#1c1c28" stroke-width="2"/>
+    <line x1="690" y1="390" x2="860" y2="390" stroke="#1c1c28" stroke-width="2"/>
+    <rect x="705" y="410" width="140" height="120" fill="#08080e"/>
+    <g fill="#000" opacity=".22"><ellipse cx="120" cy="560" rx="70" ry="160"/><ellipse cx="900" cy="600" rx="60" ry="150"/></g>
+  </svg>`;
+}
+// اتاقک نگهبانی: نمای نزدیکِ تابلوی کلیدها و کشو
+function svgGuard(){
+  return `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">${SVG_DEFS}
+    <rect width="1000" height="1000" fill="#0c0d15"/>
+    <rect x="0" y="0" width="1000" height="1000" fill="url(#gl)" opacity=".4"/>
+    <rect x="250" y="160" width="500" height="360" rx="8" fill="#13131c" stroke="#1e1e2a" stroke-width="3"/>
+    <g>
+      <line x1="330" y1="230" x2="330" y2="250" stroke="#3a3a48" stroke-width="3"/>
+      <line x1="450" y1="230" x2="450" y2="250" stroke="#3a3a48" stroke-width="3"/>
+      <line x1="560" y1="230" x2="560" y2="250" stroke="#3a3a48" stroke-width="3"/>
+      <line x1="670" y1="230" x2="670" y2="250" stroke="#3a3a48" stroke-width="3"/>
+    </g>
+    <rect x="300" y="600" width="400" height="230" rx="8" fill="#1a140e" stroke="#0a0806" stroke-width="3"/>
+    <rect x="360" y="690" width="280" height="14" rx="4" fill="#0a0806"/>
+    <circle cx="500" cy="712" r="10" fill="#2e2a22"/>
+    <g fill="#000" opacity=".25"><ellipse cx="140" cy="500" rx="80" ry="200"/><ellipse cx="870" cy="520" rx="70" ry="190"/></g>
+  </svg>`;
+}
+// اتاق نگار: تخت، آینه، پنجره
+function svgRoom(){
+  return `<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">${SVG_DEFS}
+    <rect width="1000" height="1000" fill="#0e0b14"/>
+    <polygon points="0,1000 1000,1000 800,640 200,640" fill="#14111a"/>
+    <polygon points="0,0 200,640 0,1000" fill="#120f18"/>
+    <polygon points="1000,0 800,640 1000,1000" fill="#0e0b14"/>
+    <rect x="200" y="150" width="600" height="490" fill="#0c0a12"/>
+    <rect x="250" y="250" width="150" height="210" rx="4" fill="#0a0810" stroke="#2a2434" stroke-width="4"/>
+    <rect x="262" y="262" width="126" height="186" fill="#191526" opacity=".6"/>
+    <ellipse cx="325" cy="350" rx="55" ry="80" fill="#222" opacity=".3"/>
+    <rect x="600" y="200" width="150" height="120" fill="#0e1626" stroke="#1c2a44" stroke-width="3"/>
+    <line x1="675" y1="200" x2="675" y2="320" stroke="#1c2a44" stroke-width="2"/>
+    <line x1="600" y1="260" x2="750" y2="260" stroke="#1c2a44" stroke-width="2"/>
+    <rect x="600" y="200" width="150" height="120" fill="#27406a" opacity=".18"/>
+    <rect x="380" y="560" width="320" height="120" rx="6" fill="#1a1622"/>
+    <rect x="380" y="540" width="320" height="40" rx="8" fill="#241d2e"/>
+    <ellipse cx="470" cy="556" rx="60" ry="14" fill="#0a0810" opacity=".6"/>
+    <g fill="#000" opacity=".3"><ellipse cx="120" cy="540" rx="70" ry="170"/><ellipse cx="890" cy="560" rx="60" ry="160"/></g>
+  </svg>`;
+}
+const SCENES={
+  gate:svgGate, guard:svgGuard,
+  corridor:()=>svgCorridor('#0c0e15'),
+  room:svgRoom,
+};
+function paint(scene,ambKind){
+  $('art').style.background='#0a0c12';
+  $('svghost').innerHTML=(SCENES[scene]||SCENES.corridor)();
+  setAmbient(ambKind||'wind');
+}
+function setFear(v){S.fear=Math.max(0,Math.min(100,v));const d=$('fear');if(d.children.length!==10){d.innerHTML='';for(let i=0;i<10;i++)d.appendChild(document.createElement('i'));}const lit=Math.round(S.fear/10);[...d.children].forEach((x,i)=>x.classList.toggle('on',i<lit));document.body.classList.toggle('tense',S.fear>=55);document.body.classList.toggle('panic',S.fear>=78);}
+function addFear(n){setFear(S.fear+n);}
+function hint(t){$('hint').textContent=t||'';}
+
+let flBound=false;
+function bindFlashlight(){
+  if(flBound)return;flBound=true;
+  const sc=$('scene'),dark=$('dark'),beam=$('beam');
+  const move=e=>{const p=e.touches?e.touches[0]:e;
+    dark.style.setProperty('--lx',p.clientX+'px');dark.style.setProperty('--ly',p.clientY+'px');
+    beam.style.setProperty('--lx',p.clientX+'px');beam.style.setProperty('--ly',p.clientY+'px');
+    document.querySelectorAll('.hot').forEach(h=>{const r=h.getBoundingClientRect();if(Math.hypot(r.left+r.width/2-p.clientX,r.top+r.height/2-p.clientY)<150)h.classList.add('seen');});};
+  sc.addEventListener('pointermove',move);sc.addEventListener('touchmove',move,{passive:true});
+}
+function clearHots(){$('hotspots').innerHTML='';}
+function addHot(id,x,y,_emoji,onTap){
+  const b=document.createElement('button');b.className='hot'+(S.seen[id]?' seen':'')+(S.solved[id]?' done':'');
+  b.style.left=x;b.style.top=y;
+  b.onclick=()=>{sTap();onTap();};$('hotspots').appendChild(b);
+}
+function actions(list){const bar=$('actionbar');bar.innerHTML='';list.forEach(a=>{const b=document.createElement('button');b.className='btn '+(a.cls||'btn-ghost');b.textContent=a.label;b.onclick=()=>{sTap();a.fn();};bar.appendChild(b);});}
+
+function panel(title,html){$('panel-title').innerHTML=title;$('panel-body').innerHTML=html;$('panel').classList.add('show');}
+function closePanel(){$('panel').classList.remove('show');}
+$('panel-x').onclick=()=>{sTap();closePanel();};
+$('panel').onclick=e=>{if(e.target.id==='panel')closePanel();};
+
+function whisper(text){const o=$('whisper');o.querySelector('span').textContent=text||'برنگرد';o.classList.add('show');sWhisper();setTimeout(()=>o.classList.remove('show'),1800);}
+
+/* شبحِ بصری: یک شکلِ مبهمِ انسانی که در تاریکی پیدا و محو می‌شود */
+const FIG_SVG=`<svg viewBox="0 0 120 220" xmlns="http://www.w3.org/2000/svg">
+  <defs><radialGradient id="gg" cx="50%" cy="30%" r="70%">
+    <stop offset="0%" stop-color="#2a2f38"/><stop offset="70%" stop-color="#141820"/><stop offset="100%" stop-color="#0a0c10"/>
+  </radialGradient></defs>
+  <ellipse cx="60" cy="40" rx="26" ry="32" fill="url(#gg)"/>
+  <path d="M34 64 Q60 54 86 64 L94 200 Q60 212 26 200 Z" fill="url(#gg)"/>
+  <ellipse cx="50" cy="36" rx="4" ry="7" fill="#05070a"/>
+  <ellipse cx="71" cy="36" rx="4" ry="7" fill="#05070a"/>
+</svg>`;
+// چهره‌ی نزدیکِ جامپ‌اسکر — رنگ‌پریده، چشم‌های سیاه، دهانِ باز
+const FACE_SVG=`<svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+  <defs><radialGradient id="fc" cx="50%" cy="42%" r="60%">
+    <stop offset="0%" stop-color="#cdbfae"/><stop offset="55%" stop-color="#8a7d6d"/><stop offset="85%" stop-color="#2a2620"/><stop offset="100%" stop-color="#0a0908"/></radialGradient>
+    <radialGradient id="ey" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#0a0608"/><stop offset="60%" stop-color="#000"/><stop offset="100%" stop-color="#1a0c10"/></radialGradient></defs>
+  <rect width="400" height="400" fill="#050405"/>
+  <ellipse cx="200" cy="210" rx="135" ry="180" fill="url(#fc)"/>
+  <path d="M120 110 Q150 80 200 78 Q250 80 280 110 Q255 96 200 94 Q145 96 120 110Z" fill="#1a1510" opacity=".8"/>
+  <ellipse cx="150" cy="180" rx="34" ry="46" fill="url(#ey)"/>
+  <ellipse cx="250" cy="180" rx="34" ry="46" fill="url(#ey)"/>
+  <ellipse cx="150" cy="172" rx="6" ry="8" fill="#3a2f30" opacity=".5"/>
+  <ellipse cx="250" cy="172" rx="6" ry="8" fill="#3a2f30" opacity=".5"/>
+  <path d="M196 200 L204 200 L210 250 L190 250 Z" fill="#5a4d42" opacity=".6"/>
+  <ellipse cx="200" cy="300" rx="40" ry="58" fill="#0a0608"/>
+  <path d="M168 285 Q200 270 232 285 Q224 330 200 348 Q176 330 168 285Z" fill="#000"/>
+  <g stroke="#1a1008" stroke-width="3" opacity=".4" fill="none">
+    <path d="M110 230 Q90 280 110 330"/><path d="M290 230 Q310 280 290 330"/></g>
+</svg>`;
+function apparition(dur=2.4){
+  const g=$('ghost');g.style.setProperty('--gdur',dur+'s');
+  $('ghost-fig').innerHTML=FIG_SVG;g.classList.remove('jump');
+  g.classList.remove('show');void g.offsetWidth;g.classList.add('show');
+  setTimeout(()=>g.classList.remove('show'),dur*1000+100);
+}
+// جامپ‌اسکرِ واقعی: چهره یهو تمام‌صفحه می‌پرد + لرزش + سکوتِ ناگهانی بعدش
+function jumpScare(){
+  const g=$('ghost');g.classList.remove('show');
+  $('ghost-fig').innerHTML=FACE_SVG;
+  g.classList.add('jump');void g.offsetWidth;
+  $('scene').classList.add('jolt');
+  stinger();flash();
+  if(navigator.vibrate)try{navigator.vibrate([0,90,40,120]);}catch(e){}
+  // سکوتِ ناگهانی: موسیقی یک لحظه قطع، بعد برمی‌گردد
+  const wasMusic=musicOn;if(wasMusic){stopMusic();}
+  setTimeout(()=>{g.classList.remove('jump');$('scene').classList.remove('jolt');},620);
+  setTimeout(()=>{if(wasMusic&&musicOn)startMusic();},1700);
+  addFear(18);
+}
+/* ترسِ ترکیبی: تاریکیِ ناگهانی + شبح + صدا + تکانِ صحنه. بدون متن. */
+function scare(opts={}){
+  if(opts.jump){jumpScare();return;}
+  const sc=$('scene');
+  if(opts.jolt!==false){sc.classList.remove('jolt');void sc.offsetWidth;sc.classList.add('jolt');setTimeout(()=>sc.classList.remove('jolt'),420);}
+  stinger();
+  if(opts.fig!==false)apparition(opts.dur||2.2);
+  if(opts.flash)flash();
+  musicSwell();
+  addFear(opts.fear||10);
+}
+function flash(){const f=$('flash');f.className='';void f.offsetWidth;f.className='hit';}
+function signal(from,body,ghost){const m=$('signal');$('sig-from').textContent=ghost?'سیگنالِ ناشناس':from;$('sig-body').textContent=body;m.classList.toggle('ghost',!!ghost);m.classList.add('show');ghost?sStatic(.6):sFound();clearTimeout(signal._t);signal._t=setTimeout(()=>m.classList.remove('show'),ghost?5200:4200);}
+
+function cine(big,sub,btn){return new Promise(res=>{$('cine-big').innerHTML=big||'';$('cine-sub').innerHTML=sub||'';const go=$('cine-go');go.innerHTML='';$('cine').classList.add('show');stinger();
+  const fin=()=>{$('cine').classList.remove('show');res();};
+  if(btn){const b=document.createElement('button');b.className='btn btn-ghost';b.textContent=btn;b.onclick=()=>{sTap();fin();};go.appendChild(b);}else setTimeout(fin,3400);});}
+function fadeTo(fn){const sc=$('scene');sc.classList.add('fading');setTimeout(()=>{fn();sc.classList.remove('fading');},900);}
+
+
+/* ======================= صفحات شروع ======================= */
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('show'));if(id)$(id).classList.add('show');}
+
+$('go-seed').onclick=()=>{sTap();unlockAudio();show('s-seed');};
+const WORDS=['تاریک','نگار','زنگ','کلید','پنجره','سکوت','پلاک','مهتاب'];
+$('gen').onclick=()=>{sTap();const w=WORDS[Math.floor(Math.random()*WORDS.length)];const n=toFa(Math.floor(10+Math.random()*90));const code=w+n;$('seed-show').textContent=code;$('seed-show').style.display='inline-block';$('seed-input').value=code;};
+$('seed-go').onclick=()=>{const v=norm($('seed-input').value);if(v.length<3){$('seed-fb').textContent='کد باید حداقل ۳ حرف باشد';$('seed-fb').className='fb bad';sErr();return;}sTap();S.seed=v;S.W=genWorld(v);$('role-note').textContent='کدِ شب: «'+v+'» — هم‌بازی‌ات باید همین را زده باشد.';show('s-role');};
+$('seed-input').addEventListener('keydown',e=>{if(e.key==='Enter')$('seed-go').click();});
+
+$('role-amir').onclick=()=>{sTap();S.me='امیر';startGame();};
+$('role-helia').onclick=()=>{sTap();S.me='هلیا';startGame();};
+
+/* دکمه‌های صدا */
+function unlockAudio(){try{const c=AC();if(c.state==='suspended')c.resume();}catch(e){}startMusic();}
+$('btn-music').onclick=()=>{musicOn=!musicOn;$('btn-music').style.opacity=musicOn?1:.4;musicOn?startMusic():stopMusic();};
+$('btn-sfx').onclick=()=>{sfxOn=!sfxOn;$('btn-sfx').textContent=sfxOn?'🔊':'🔇';if(sfxOn)sTap();};
+
+/* ======================= شروع بازی ======================= */
+/* ======================= شروع بازی ======================= */
+// اصل عدم‌تقارن: هر نقش فقط چیزهای خودش را می‌بیند.
+// امیر = چشم (فضا، اشیا، حرکت در تاریکی).  هلیا = ذهن (اسناد، اعداد، نوشته‌ها).
+const isAmir=()=>S.me==='امیر';
+const other=()=>isAmir()?'هلیا':'امیر';
+
+// محتوای قفل‌شده برای نقش مقابل
+function locked(what){
+  return `<div class="zoom" style="opacity:.4">🚫</div>
+    <p style="text-align:center">این را تو نمی‌بینی.</p>
+    <div class="coop">${what} دستِ <b>${other()}</b> است.<br>از پشتِ تماس بپرس و با هم پیش بروید.</div>`;
+}
+
+async function startGame(){
+  show(null);
+  $('who').textContent=(isAmir()?'🔦 ':'📓 ')+'تو: '+S.me;
+  setFear(10);bindFlashlight();
+  startMusic();
+  await cine('درِ پشتِ سرتان،<br>با صدای خشکی قفل شد.',
+    other()+' کنارِ توست — اما حالا هر کدام جای متفاوتی از تاریکی را می‌بینید.<br>گوشی‌ها آنتن نمی‌دهند؛ فقط همین تماس وصل است.<br><br>«باید با هم پیش بریم. تو چی می‌بینی؟»');
+  if(isAmir())
+    await cine('تو چراغ‌قوه داری.','فضا، درها، و هر چیزی که در تاریکی تکان بخورد را <b>تو</b> می‌بینی.<br>اما نوشته‌ها و اعداد را نه — آن‌ها دستِ هلیاست.',' فهمیدم ');
+  else
+    await cine('تو دفترچه‌ها را داری.','نوشته‌ها، پلاک‌ها، اعداد و اسناد را <b>تو</b> می‌خوانی.<br>اما فضای تاریک و حرکت‌ها را نمی‌بینی — آن‌ها دستِ امیر است.',' فهمیدم ');
+  sceneGate();
+}
+
+/* --------- صحنه ۱: ورودی --------- */
+function sceneGate(){
+  fadeTo(()=>{
+    paint('gate','wind');clearHots();
+    hint(isAmir()?'چراغ‌قوه را روی تاریکی بکش و بگرد':'منتظرِ توصیفِ امیر باش و نوشته‌ها را بخوان');
+
+    // درِ ورودی — هر دو می‌بینند (فضایی، مشترک)
+    addHot('gate-door','50%','38%','🚪',()=>{
+      panel('درِ ورودی','<div class="zoom">🚪</div><p>درِ آهنی، از بیرون قفل است. تکان نمی‌خورد. بالایش تابلوی «خروج» هست، اما لامپش سوخته.</p><p class="note">راهِ دیگری باید باشد. آن گوشه، اتاقکِ نگهبانی.</p>');
+    });
+
+    // اعلانِ یادبود — فقط هلیا می‌خواند (نوشته)
+    addHot('gate-poster','22%','58%','📋',()=>{
+      if(isAmir()){panel('اعلانِ قدیمی روی دیوار',locked('خواندنِ نوشته‌ها'));return;}
+      panel('اعلانِ یادبود','<div class="zoom">📋</div><p>اعلانی پوسیده: «مراسمِ یادبودِ <b>نگار</b> — بیست‌ودوم آبان، ۱۳۸۲». پایینش، با خطی لرزان اضافه شده:</p><p class="note">«او نرفت. پایین مانْد.»</p>');
+      if(!S.seen['gate-poster']){S.seen['gate-poster']=1;addFear(5);}
+    });
+
+    // سایه‌ی گوشه — فقط امیر می‌بیند (حرکت در تاریکی)
+    addHot('gate-shadow','80%','40%',isAmir()?'👁':'❔',()=>{
+      if(!isAmir()){panel('آن گوشه‌ی تاریک',locked('دیدنِ فضای تاریک'));return;}
+      panel('گوشه‌ی پلکان','<div class="zoom">🩶</div><p>برای یک لحظه، انگار کسی آن‌جا ایستاده بود — لباسِ مدرسه، موهای خیس. نور را که می‌بری، فقط دیوارِ خالی است.</p><p class="note">به هلیا بگو؟ شاید خیالاتی شده‌ای.</p>');
+      if(!S.seen['gate-shadow']){S.seen['gate-shadow']=1;scare({fear:8,dur:1.8});}
+    });
+
+    // ورود به اتاقک
+    addHot('gate-guard','62%','64%','🪟',()=>{
+      panel('اتاقکِ نگهبانی','<div class="zoom">🗝</div><p>پشتِ شیشه‌ی شکسته، اتاقکِ نگهبانی. تابلوی کلیدها و یک کشوی قفل‌دار. کلیدِ درهای داخلی باید همان‌جا باشد.</p>');
+      actions([{label:'برو داخل',cls:'btn-primary',fn:()=>{closePanel();fadeTo(sceneGuard);}},{label:'بازگشت',fn:closePanel}]);
+    });
+    actions([]);
+  });
+}
+
+/* --------- صحنه ۲: اتاقک نگهبانی — معمای نامتقارن --------- */
+// امیر می‌بیند کدام قلاب‌ها کلید دارند (فضایی). هلیا عددِ پلاک‌ها را می‌خواند (نوشته).
+// رمز = عددِ قلاب‌هایی که کلید دارند، به‌ترتیب. هیچ‌کدام تنها نمی‌تواند.
+function sceneGuard(){
+  paint('guard','hum');clearHots();
+  hint('با هم بخوانیدش — تو فقط نیمی از ماجرا را می‌بینی');
+  const W=S.W;
+
+  addHot('guard-board','42%','38%','🗝',()=>{
+    if(isAmir()){
+      // امیر: فقط می‌بیند کدام قلاب کلید دارد، نه عدد را
+      const row=W.hooks.map((n,i)=>`<div style="display:inline-block;text-align:center;margin:6px 9px">
+        <div style="font-size:1.9rem">${W.hookKey[i]?'🗝':'⭕'}</div>
+        <div style="font-size:1.1rem;color:#3a4456">▦</div>
+        <div style="font-size:.7rem;color:#5a6478">قلابِ ${toFa(i+1)}</div></div>`).join('');
+      panel('تابلوی کلیدها (آنچه تو می‌بینی)',
+        `<p>چهار قلاب. بعضی کلید دارند (🗝)، بعضی خالی‌اند (⭕). اما پلاکِ عددی‌شان زنگ‌زده و برای تو ناخواناست (▦).</p>
+         <div style="text-align:center;margin:14px 0">${row}</div>
+         <div class="coop">🔦 تو بگو کدام قلاب‌ها کلید دارند (مثلاً «اول، سوم، چهارم»).<br>📓 هلیا عددِ همان‌ها را می‌خواند. با هم رمز را بسازید.</div>`);
+    }else{
+      // هلیا: فقط عددِ پلاک‌ها را می‌خواند، نه اینکه کدام کلید دارد
+      const row=W.hooks.map((n,i)=>`<div style="display:inline-block;text-align:center;margin:6px 9px">
+        <div style="font-size:1.6rem;color:#3a4456">…</div>
+        <div style="font-size:1.4rem;font-weight:900;color:#cdd9ec">${toFa(n)}</div>
+        <div style="font-size:.7rem;color:#5a6478">قلابِ ${toFa(i+1)}</div></div>`).join('');
+      panel('دفترِ شماره‌ی پلاک‌ها (آنچه تو می‌خوانی)',
+        `<p>در دفترِ نگهبانی، شماره‌ی پلاکِ هر قلاب ثبت شده. اما این‌که الان کدام قلاب کلید دارد را تو نمی‌بینی — آن‌جا تاریک است.</p>
+         <div style="text-align:center;margin:14px 0">${row}</div>
+         <div class="coop">📓 تو عددِ هر قلاب را داری.<br>🔦 امیر می‌گوید کدام قلاب‌ها کلید دارند. عددِ همان‌ها به‌ترتیب = رمزِ کشو.</div>`);
+    }
+  });
+
+  addHot('guard-drawer','62%','60%','🔒',()=>{
+    if(S.solved['guard-drawer']){panel('کشو','<p>کشو باز است. کلیدِ راهرو را برداشته‌اید.</p>');return;}
+    panel('کشوی قفل‌دار',
+      `<div class="zoom">🔒</div><p>قفلِ سه‌رقمی. رمز را با هم از تابلوی کلیدها بسازید.</p>
+       <div class="code-in" dir="ltr"><input id="d0" inputmode="numeric" maxlength="3" style="width:150px;letter-spacing:12px" placeholder="•••"></div>
+       <div class="fb" id="drawer-fb"></div>`);
+    actions([{label:'بازکردن',cls:'btn-primary',fn:tryDrawer},{label:'بستن',fn:closePanel}]);
+    setTimeout(()=>{$('d0')&&$('d0').focus();},100);
+  });
+  actions([{label:'→ بازگشت به ورودی',fn:()=>fadeTo(sceneGate)}]);
+}
+function tryDrawer(){
+  const v=norm($('d0')?$('d0').value:'');const W=S.W;
+  if(v===norm(W.drawerCode)){
+    sOk();S.solved['guard-drawer']=1;
+    $('drawer-fb').textContent='✓ تلق! قفل باز شد.';$('drawer-fb').className='fb good';
+    setTimeout(()=>{closePanel();
+      cine('کلیدِ راهرو، توی دست.','یک کلیدِ زنگ‌زده با پلاکِ «طبقه‌ی اول».',' ادامه ').then(()=>{
+        // ترسِ بصری هنگام خروج (فقط امیر شبح را می‌بیند → باید به هلیا بگوید)
+        if(isAmir())setTimeout(()=>scare({fear:9,dur:2}),400);
+        else setTimeout(()=>{unease();addFear(5);hint('صدای کشیده‌شدنِ چیزی روی زمین، از راهرو…');},400);
+        sceneCorridor();
+      });},900);
+  }else{sErr();addFear(5);const fb=$('drawer-fb');if(fb){fb.textContent='✗ باز نشد. دوباره با هم بخوانید.';fb.className='fb bad';}}
+}
+
+/* --------- صحنه ۳: راهرو — پایان پرده --------- */
+// ساعت را فقط امیر می‌بیند (فضایی/دیداری). شماره‌ی اتاق را فقط هلیا (نوشته).
+function sceneCorridor(){
+  fadeTo(()=>{
+    paint('corridor','wind');clearHots();
+    hint('راهروِ طبقه‌ی اول');
+    const W=S.W;
+
+    addHot('cor-clock','30%','34%','🕰',()=>{
+      if(!isAmir()){panel('ساعتِ دیواری',locked('دیدنِ عقربه‌های ساعت در تاریکی'));return;}
+      panel('ساعتِ دیواری','<div class="zoom">🕰</div><p>ساعتِ بزرگِ راهرو ایستاده. عقربه‌ها روی <b class="big">'+toFa(W.stopH)+':'+toFa(String(W.stopM).padStart(2,'0'))+'</b> خشک شده‌اند.</p><p class="note">زمان، دقیقاً همان لحظه ایستاده. عددش را به هلیا بگو.</p>');
+      if(!S.seen['cor-clock']){S.seen['cor-clock']=1;addFear(6);unease();}
+    });
+
+    addHot('cor-board','68%','40%','📓',()=>{
+      if(isAmir()){panel('دفترچه‌ی حضوروغیاب',locked('خواندنِ دفترچه'));return;}
+      panel('دفترچه‌ی حضوروغیاب','<div class="zoom">📓</div><p>دفترِ حضوروغیاب، باز روی صفحه‌ای کهنه. کنارِ اسمِ «نگار»، شماره‌ی اتاق:</p><p class="big">اتاقِ '+toFa(W.negarRoom)+'</p><p class="note">به‌جای امضا، فقط یک خط‌خطیِ عمیق. شماره را به امیر بگو.</p>');
+      if(!S.seen['cor-board']){S.seen['cor-board']=1;addFear(6);}
+    });
+
+    // یک در که فقط امیر می‌بیند نیمه‌باز شده (لغزش پارانویا، بصری)
+    addHot('cor-slip','46%','52%',isAmir()?'🚪':'❔',()=>{
+      if(!isAmir()){panel('جایی در راهرو',locked('دیدنِ درها'));return;}
+      panel('درِ نیمه‌باز','<div class="zoom">🚪</div><p>یکی از درهای راهرو که مطمئنی بسته بود، حالا یک‌وجب باز است. از لایش، تاریکیِ غلیظ‌تری بیرون می‌زند. صدای پایی نیامد.</p><p class="note">به هلیا گفتی؟ مطمئنی بسته بود؟</p>');
+      if(!S.seen['cor-slip']){S.seen['cor-slip']=1;scare({fear:9,dur:2});}
+    });
+
+    addHot('cor-door','50%','70%','🔢',()=>{
+      panel('درِ پلکان','<div class="zoom">🔢</div><p>دری به پلکانِ طبقه‌ی بالا. قفلِ عددی دارد.</p><div class="coop">🕰 عددِ ساعت را امیر دید، 📓 شماره‌ی اتاق را هلیا.<br>اول شماره‌ی اتاق، بعد عددِ ساعت (بدون دقیقه).</div><div class="code-in" dir="ltr"><input id="f0" inputmode="numeric" maxlength="5" style="width:180px;letter-spacing:8px" placeholder="••••"></div><div class="fb" id="final-fb"></div>');
+      actions([{label:'واردکردن',cls:'btn-primary',fn:tryFinal},{label:'بستن',fn:closePanel}]);
+      setTimeout(()=>{$('f0')&&$('f0').focus();},100);
+    });
+
+    // پیامِ سیگنالِ مشکوک — برای هر نقش متفاوت و فقط برای خودش
+    setTimeout(()=>{if($('scene'))signal(other(),isAmir()?'چرا رفتی سمتِ پلکان؟ من که گفتم نرو بالا.':'پشتِ سرتو نگاه کن. زود.',true);},5000);
+    actions([{label:'→ بازگشت',fn:()=>fadeTo(sceneGuard)}]);
+  });
+}
+function tryFinal(){
+  const W=S.W;const v=norm($('f0')?$('f0').value:'');
+  const want=norm(toFa(W.negarRoom)+toFa(W.stopH));
+  if(v===want){
+    sOk();S.solved['cor-door']=1;
+    $('final-fb').textContent='✓ قفل باز شد...';$('final-fb').className='fb good';
+    setTimeout(()=>{closePanel();endAct1();},900);
+  }else{sErr();addFear(8);const fb=$('final-fb');if(fb){fb.textContent='✗ اشتباه است. شماره‌ی اتاق، بعد عددِ ساعت.';fb.className='fb bad';}}
+}
+
+/* ===================== پایان پرده ۱ → ورود به پرده ۲ ===================== */
+async function endAct1(){
+  musicSwell();
+  await cine('درِ پلکان باز شد.','پلکانی تاریک، به طبقه‌ی بالا — جایی که اتاقِ نگار است.<br>از همان بالا، صدای آرامِ یک لالایی می‌آید.<br><br>«…تو هم این صدا رو می‌شنوی؟»',' بالا برویم ');
+  if(isAmir())scare({jump:true}); else {flash();whisper('بالا…');addFear(8);}
+  S.act=2;
+  await actII();
+}
+
+/* ============================================================
+   پرده‌ی دوم: طبقه‌ی بالا — اتاقِ نگار
+   ============================================================ */
+async function actII(){
+  await cine('طبقه‌ی بالا','راهروِ خوابگاهِ دختران. شش در، همه بسته جز یکی.<br>لالایی از همان درِ باز می‌آید — اتاقِ '+toFa(S.W.negarRoom)+'.','وارد می‌شویم');
+  sceneNegarRoom();
+}
+
+// اتاق نگار: سه معمای نامتقارن زنجیره‌ای، بعد قفل نهایی پرده.
+function sceneNegarRoom(){
+  fadeTo(()=>{
+    paint('corridor','hum');clearHots();
+    document.getElementById('art').style.background='linear-gradient(180deg,#0e0b14,#0a0810)';
+    hint('اتاقِ نگار — لالایی هنوز می‌آید');
+    const W=S.W;
+
+    // ۱) آینه — فقط امیر می‌بیند رویش چه نوشته شده با بخار (بصری)
+    addHot('nr-mirror','26%','36%','🪞',()=>{
+      if(!isAmir()){panel('آینه‌ی اتاق',locked('دیدنِ بخار و خط روی آینه'));return;}
+      panel('آینه‌ی بخارگرفته','<div class="zoom">🪞</div><p>روی آینه بخار نشسته — انگار کسی همین حالا نفس کشیده. لای بخار، با انگشت یک کلمه کشیده شده. وقتی نور می‌گیری، حروفش پیداست:</p><p class="big">'+W.mirrorWord+'</p><p class="note">به هلیا بگو چه نوشته. شاید معنی‌اش را او بداند.</p>');
+      if(!S.seen['nr-mirror']){S.seen['nr-mirror']=1;scare({fear:10,dur:2});}
+    });
+
+    // ۲) دفترچه‌ی خاطرات — فقط هلیا می‌خواند، که آن کلمه کلیدِ کدام صفحه است (نوشته)
+    addHot('nr-diary','72%','40%','📔',()=>{
+      if(isAmir()){panel('دفترچه‌ی خاطرات',locked('خواندنِ دفترچه'));return;}
+      panel('دفترچه‌ی خاطراتِ نگار','<div class="zoom">📔</div><p>دفترچه‌ای جیبی، صفحاتش قفلِ کلمه‌ای دارد. روی جلد:</p><p class="note">«هر کس کلمه‌ی روی آینه را بداند، صفحه‌ی آخر را بخواند.»</p><div class="coop">🪞 کلمه دستِ امیر است. از او بپرس و این‌جا واردش کن.</div><div class="code-in" dir="ltr" style="direction:rtl"><input id="mw" maxlength="8" style="width:170px;letter-spacing:2px;text-align:center" placeholder="کلمه"></div><div class="fb" id="mw-fb"></div>');
+      actions([{label:'بازکردنِ صفحه',cls:'btn-primary',fn:tryMirrorWord},{label:'بستن',fn:closePanel}]);
+    });
+
+    addHot('nr-bed','50%','64%','🛏',()=>{
+      panel('تختِ نگار','<div class="zoom">🛏</div><p>روتختیِ خاک‌گرفته، مرتب. انگار کسی هنوز هر شب صافش می‌کند. زیرِ بالش، چیزی برجسته است — اما قفلِ دفترچه که باز شود، شاید بفهمیم چه باید کرد.</p>');
+    });
+    actions([{label:'→ راهروِ پایین',fn:()=>fadeTo(sceneCorridor)}]);
+  });
+}
+function tryMirrorWord(){
+  const v=norm($('mw')?$('mw').value:'');
+  if(v===norm(S.W.mirrorWord)){
+    sOk();
+    $('mw-fb').textContent='✓ صفحه باز شد...';$('mw-fb').className='fb good';
+    setTimeout(()=>{closePanel();revealDiary();},800);
+  }else{sErr();addFear(6);const fb=$('mw-fb');if(fb){fb.textContent='✗ این کلمه نیست. از امیر دوباره بپرس.';fb.className='fb bad';}}
+}
+async function revealDiary(){
+  S.solved['nr-diary']=1;
+  await cine('صفحه‌ی آخرِ دفترچه','«امشب صدای پا توی زیرزمین می‌آد. مدیر می‌گه توهمه.<br>ولی من می‌دونم یکی اون پایینه. اگه گم شدم،<br>دنبالم نگردید توی اتاق‌ها — <b>پایین</b> رو بگردید.»',' ادامه ');
+  // ترس بعد از فاش‌شدن: لالایی قطع می‌شود، سکوت، بعد ضربه
+  // این‌بار جامپ‌اسکر برای هلیاست (تا هر دو نفر نوبتی بترسند و به هم شک کنند)
+  if(!isAmir())scare({jump:true}); else {whisper('پایین…');addFear(10);}
+  endAct2();
+}
+async function endAct2(){
+  musicSwell();
+  await cine('لالایی قطع شد.','برای اولین بار از وقتی آمده‌اید، خوابگاه کاملاً ساکت است.<br>سکوتی که بدتر از هر صداست.<br><br>راهِ زیرزمین، از همان پلکانی است که آمدید — اما این‌بار رو به پایین.','...');
+  $('cine-big').innerHTML='پایانِ پرده‌ی دوم 🕯';
+  $('cine-sub').innerHTML='حالا می‌دانید کجا باید بروید: <b>زیرزمین</b>.<br>آن‌جا، نگار بیست‌ودو سال است منتظر است — و یکی از شما باید تصمیم بگیرد چه‌کسی بماند.<br><br>اگر این پرده درست بود، پرده‌ی سوم (زیرزمین و لحظه‌ی فداکاری) را می‌سازم.';
+  const go=$('cine-go');go.innerHTML='';
+  const b=document.createElement('button');b.className='btn btn-blood';b.textContent='از نو';b.onclick=()=>location.reload();go.appendChild(b);
+  $('cine').classList.add('show');
+}
+</script>
+</body>
+</html>
